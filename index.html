@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>CoklitDPT-Sidoharjo | Pilkades 35.18.11.2009</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#15803d">
+<meta name="description" content="Aplikasi Coklit DPT Pilkades Desa Sidoharjo Tanjunganom Nganjuk - Offline First PWA 3 Kadus 10 Dusun">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <button id="btnMenu" class="btn btn-ghost no-print" style="color:white;border:1px solid rgba(255,255,255,.25);margin-right:10px;min-width:44px;min-height:44px">☰</button>
+    <img src="./icons/icon-192.png" alt="logo">
+    <div>
+      <h1>CoklitDPT-Sidoharjo</h1>
+      <small>Desa Sidoharjo • Tanjunganom • Nganjuk • 35.18.11.2009 • 3 Kadus 10 Dusun</small>
+    </div>
+  </div>
+  <div class="header-actions">
+    <span id="onlineBadge" class="badge badge-online">● Online</span>
+    <span id="autoBackupBadge" class="badge badge-autobackup off">☁️ Auto Backup: OFF</span>
+    <span id="storagePersistBadge" class="badge badge-online">💾 Persistent</span>
+    <span id="roleBadge" class="badge badge-role">Panitia</span>
+    <button id="installBtn" class="btn btn-sm" style="background:white;color:#15803d;font-weight:800">📲 Install</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside id="sidebar">
+    <div class="nav-group">
+      <div class="nav-title">Role & Akses (RBAC)</div>
+      <select id="roleSelect" class="input">
+        <option value="Admin Desa">Admin Desa (Kades/Sekdes)</option>
+        <option value="Panitia">Panitia Pemilihan</option>
+        <option value="Pantarlih">Pantarlih Lapangan</option>
+        <option value="BPD">BPD</option>
+        <option value="Publik">Masyarakat (Read Only)</option>
+      </select>
+      <div class="mt-2 text-sm text-muted" style="line-height:1.5">Font optimal 16px untuk HP. Tap target minimal 44px. Ubah role untuk simulasi filter wilayah.</div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-title">Navigasi Utama</div>
+      <button class="nav-item active" data-target="section-dashboard">📊 Dashboard Rekap</button>
+      <button class="nav-item" data-target="section-coklit">📝 Data Pemilih & Coklit</button>
+      <button class="nav-item" data-target="section-master">🗺️ Master Wilayah</button>
+      <button class="nav-item" data-target="section-import">📥 Import DPS Awal</button>
+      <button class="nav-item" data-target="section-pantarlih">👷 Pantarlih & Offline Paket</button>
+      <button class="nav-item" data-target="section-rekap">📈 Rekapitulasi</button>
+      <button class="nav-item" data-target="section-cetak">🖨️ Cetak Form A-K</button>
+      <button class="nav-item" data-target="section-sync">☁️ Google Sheets & Drive</button>
+      <button class="nav-item" data-target="section-audit">🔒 Audit Trail</button>
+      <button class="nav-item" data-target="section-public">🌐 Pengumuman Publik</button>
+      <button class="nav-item" data-target="section-panduan">📖 Panduan</button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-title">Desa Sidoharjo</div>
+      <div class="card" style="padding:14px;font-size:13px;line-height:1.6">
+        <b>Kode Kemendagri:</b> 35.18.11.2009<br>
+        <b>Kode Pos:</b> 64482<br>
+        <div style="margin:8px 0;height:1px;background:var(--border)"></div>
+        <b>Kadus 1:</b> Gambyok, Jarakan, Dukuhan<br>
+        <b>Kadus 2:</b> Mukuh, Karangtengah<br>
+        <b>Kadus 3:</b> Patran, Jenon, Miren, Jajar, Oro-oro Ombo<br><br>
+        <div class="progress-bar"><div id="progressBar" class="progress-fill" style="width:60%"></div></div>
+        <small id="progressText" class="text-muted">Memuat progres...</small>
+      </div>
+    </div>
+
+    <div class="nav-group no-print">
+      <div class="nav-title">Export Cepat</div>
+      <button class="btn btn-block" id="btnExportJson">💾 Backup JSON (Offline)</button>
+      <button class="btn btn-primary btn-block mt-2" id="btnExportExcel">📊 Export Excel (.xlsx)</button>
+      <button class="btn btn-block mt-2" id="btnExportCsv">📄 Export CSV (.csv)</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="section-dashboard" class="section">
+      <div class="flex justify-between mb-3" style="align-items:flex-start">
+        <div><h2>Dashboard Pilkades Sidoharjo</h2><p class="text-sm text-muted mt-2" style="max-width:640px">Rekap real-time per RT/RW/Dusun/Kadus. Font Inter & Plus Jakarta Sans 16px untuk keterbacaan optimal di HP & desktop. Auto-sync offline.</p></div>
+        <span class="text-sm text-muted hide-mobile">Live chart • Offline-first</span>
+      </div>
+      <div class="grid grid-4">
+        <div class="card kpi ok"><span class="label">Total DPS/DPT</span><span class="value" id="kpiTotal">0</span><span class="sub">Desa Sidoharjo (10 Dusun)</span></div>
+        <div class="card kpi ok"><span class="label">OK Valid</span><span class="value" id="kpiOK">0</span><span class="sub">Sudah coklit & valid</span></div>
+        <div class="card kpi info"><span class="label">Pemilih Baru</span><span class="value" id="kpiBaru">0</span><span class="sub">17 thn / pindah masuk</span></div>
+        <div class="card kpi warn"><span class="label">Belum Coklit</span><span class="value" id="kpiBelum">0</span><span class="sub">Butuh door-to-door</span></div>
+        <div class="card kpi danger"><span class="label">Meninggal</span><span class="value" id="kpiMeninggal">0</span></div>
+        <div class="card kpi danger"><span class="label">TMS / Ganda</span><span class="value" id="kpiTMS">0</span><span class="sub">Ganda: <span id="kpiGanda">0</span></span></div>
+        <div class="card kpi warn"><span class="label">Pindah Keluar/Masuk</span><span class="value" id="kpiPindah">0</span></div>
+        <div class="card kpi info"><span class="label">Disabilitas</span><span class="value" id="kpiDisabilitas">0</span><span class="sub">Butuh akses TPS khusus</span></div>
+      </div>
+
+      <div class="grid grid-2 mt-4">
+        <div class="card">
+          <h3>Rekap Per Kadus (3)</h3>
+          <div id="kadusRecap" class="mt-3 grid" style="gap:12px"></div>
+        </div>
+        <div class="card">
+          <h3>Grafik Per Dusun (10)</h3>
+          <canvas id="dusunChart" height="260" class="mt-3"></canvas>
+          <div id="chartFallback"></div>
+          <small class="text-muted" style="line-height:1.6;display:block;margin-top:8px">Gambyok, Jarakan, Dukuhan, Mukuh, Karangtengah, Patran, Jenon, Miren, Jajar, Oro-oro Ombo</small>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <h3>Log Coklit Terbaru</h3>
+        <div class="scroll-x"><table><thead><tr><th>Tgl Coklit</th><th>Pemilih</th><th>Status Baru</th><th>Pantarlih</th></tr></thead><tbody id="recentLog"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- COKLIT + DATA AWAL IMPORT EXPORT -->
+    <section id="section-coklit" class="section hidden">
+      <div class="flex justify-between mb-3" style="align-items:flex-start">
+        <div><h2>Data Pemilih Awal & Coklit Lapangan</h2><p class="text-sm text-muted mt-2">Mode Pantarlih offline-first. Font 16px agar di HP tidak perlu zoom. Tap target 44px.</p></div>
+        <span id="pemilihCount" class="badge badge-online" style="font-size:14px;padding:8px 14px">0 pemilih</span>
+      </div>
+
+      <!-- IMPORT EXPORT UTAMA - Data Pemilih Awal -->
+      <div class="card mb-3" style="border:2px solid var(--primary);background:#f0fdf4">
+        <h3 style="color:var(--primary)">📥📤 Data Pemilih Awal - Import & Export Excel/CSV</h3>
+        <p class="text-sm mt-2" style="line-height:1.6">Gunakan panel ini untuk <b>mengelola DPS awal dari kantor desa / SiDes</b>. Support <b>.xlsx, .xls, .csv</b>. Setelah import, data langsung masuk IndexedDB dan bisa dicoklit offline. Export tersedia 3 format: Excel (.xlsx), CSV (.csv), JSON (backup offline). Cocok untuk 3 Kadus saat distribusi tugas.</p>
+        <div class="grid grid-2 mt-3">
+          <div>
+            <label style="font-weight:700">Import File Excel / CSV</label>
+            <input type="file" id="pemilihImportInput" accept=".xlsx,.xls,.csv" class="input mt-2" style="background:white">
+            <div class="flex mt-2">
+              <button id="btnImportPemilihPreview" class="btn btn-primary">👁️ Preview</button>
+              <button id="btnImportPemilihExec" class="btn">⬆️ Import ke DB</button>
+              <button id="btnImportClear" class="btn btn-ghost">Reset</button>
+            </div>
+            <div id="pemilihImportInfo" class="mt-3 text-sm"></div>
+            <div id="pemilihImportPreview" class="mt-3 scroll-x" style="max-height:300px;overflow:auto;background:white;border-radius:10px;border:1px solid var(--border)"></div>
+          </div>
+          <div>
+            <label style="font-weight:700">Export Data Pemilih</label>
+            <div class="grid mt-2" style="gap:10px">
+              <button id="btnExportPemilihExcel" class="btn btn-primary">📊 Export Excel (.xlsx) - Filter Aktif</button>
+              <button id="btnExportPemilihCsv" class="btn">📄 Export CSV (.csv) - Filter Aktif</button>
+              <button id="btnExportPemilihExcelAll" class="btn">📊 Export Excel Semua Data</button>
+              <button id="btnExportPemilihCsvAll" class="btn">📄 Export CSV Semua Data</button>
+            </div>
+            <div class="notice notice-info mt-3">
+              <b>Format Kolom Import (bebas urutan, auto-detect):</b><br>
+              <code>NIK, NKK, Nama, Dusun, RT, RW, JK, Usia, Alamat, TPS, Status</code><br><br>
+              Contoh CSV:<br>
+              <code style="font-size:12px">NIK,NKK,Nama,Dusun,JK,Usia,Alamat<br>3518110101900001,3518110101900001,SUTRISNO,Jarakan,L,35,Jl Test RT01<br>3518110101900002,3518110101900002,SRI RAHAYU,Gambyok,P,28,Dukuhan RT02</code>
+            </div>
+            <div class="flex mt-3">
+              <button class="btn btn-sm" onclick="downloadTemplateExcel()">⬇️ Template Excel</button>
+              <button class="btn btn-sm" onclick="downloadTemplateCsv()">⬇️ Template CSV</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="filters">
+          <input id="filterSearch" class="input" placeholder="🔍 Cari NIK / NKK / Nama... (16px)">
+          <select id="filterDusun" class="input"><option value="">Semua Dusun (10)</option></select>
+          <select id="filterTps" class="input"><option value="">Semua TPS</option></select>
+          <select id="filterStatus" class="input"><option value="">Semua Status</option><option>Belum Coklit</option><option>OK</option><option>Meninggal</option><option>Pindah Keluar</option><option>Pindah Masuk</option><option>Pemilih Baru</option><option>TMS</option><option>Ganda</option><option>Disabilitas</option></select>
+          <button id="btnResetFilter" class="btn">Reset Filter</button>
+        </div>
+        <div class="notice notice-info mt-2" style="font-size:14px;line-height:1.6">💡 <b>Tip HP:</b> Data disimpan di IndexedDB. Zona tidak stabil (Oro-oro Ombo, Miren, Jenon) tetap bisa coklit offline. Tabel bisa digeser horizontal. Klik <b>✏️ Coklit</b> untuk ubah status + foto + TTD digital.</div>
+      </div>
+
+      <div class="card mb-3">
+        <h3>Tambah Pemilih Baru / Pindah Masuk (17 thn)</h3>
+        <div class="form-row mt-3">
+          <div><label style="font-weight:600">NIK 16 digit *</label><input id="formNik" class="input" inputmode="numeric" placeholder="351811xxxx..."></div>
+          <div><label style="font-weight:600">NKK / No KK</label><input id="formNkk" class="input" inputmode="numeric" placeholder="16 digit KK"></div>
+          <div><label style="font-weight:600">Nama Lengkap *</label><input id="formNama" class="input" placeholder="Nama sesuai KTP/KK"></div>
+          <div><label style="font-weight:600">Dusun Tujuan *</label><select id="formDusun" class="input"></select></div>
+          <div><label style="font-weight:600">Jenis Kelamin</label><select id="formJk" class="input"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
+          <div><label style="font-weight:600">Usia</label><input id="formUsia" type="number" class="input" value="17"></div>
+          <div style="grid-column:1/-1"><label style="font-weight:600">Alamat Lengkap</label><input id="formAlamat" class="input" placeholder="Jl/Dusun RT RW"></div>
+        </div>
+        <button class="btn btn-primary mt-3" style="min-height:48px" onclick="addPemilihBaru()">➕ Tambah Pemilih Baru</button>
+      </div>
+
+      <div id="storageInfo" class="card mt-3" style="padding:10px 14px;font-size:13px;line-height:1.6;background:#f8fafc">
+        💾 Browser Storage: menghitung... • Mendukung 20.000+ data tanpa error (IndexedDB + chunk)
+      </div>
+
+      <div class="card scroll-x mt-3" style="padding:0;overflow:hidden">
+        <div style="padding:12px 14px;background:#f8fafc;border-bottom:1px solid var(--border)" class="flex justify-between">
+          <b>Data Pemilih (Optimasi 20k - Pagination 50/hal)</b>
+          <span class="text-sm text-muted">Formasi tetap, tidak error • PWA tetap jalan</span>
+        </div>
+        <div class="scroll-x">
+          <table>
+            <thead><tr><th><input type="checkbox" id="chkAll"></th><th>NIK / NKK</th><th>Nama & Alamat</th><th>Dusun / TPS</th><th>Status</th><th>Updated</th><th>Aksi</th></tr></thead>
+            <tbody id="pemilihTbody"></tbody>
+          </table>
+        </div>
+        <div id="pemilihPagination" class="pagination"></div>
+      </div>
+      <div id="pemilihCardMobile" class="mt-3" style="display:none"></div>
+    </section>
+
+    <!-- MASTER -->
+    <section id="section-master" class="section hidden">
+      <h2>Master Wilayah - 35.18.11.2009</h2>
+      <p class="text-sm text-muted mb-3" id="masterStats"></p>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Struktur 3 Kadus + 10 Dusun</h3>
+          <div id="masterTree" class="mt-3"></div>
+        </div>
+        <div class="card">
+          <h3>Catatan Operasional per Dusun</h3>
+          <div class="scroll-x"><table class="mt-3"><thead><tr><th>Kadus</th><th>Dusun</th><th>Catatan</th></tr></thead>
+          <tbody>
+            <tr><td>Kadus 1</td><td>Gambyok</td><td>Padat, 1-2 Pantarlih/RT</td></tr>
+            <tr><td>Kadus 1</td><td>Jarakan</td><td>Pusat kantor desa, titik sync WiFi</td></tr>
+            <tr><td>Kadus 1</td><td>Dukuhan</td><td>Offline penuh</td></tr>
+            <tr><td>Kadus 2</td><td>Mukuh</td><td>1-2 orang/RT</td></tr>
+            <tr><td>Kadus 2</td><td>Karangtengah</td><td>Cek pindah masuk</td></tr>
+            <tr><td>Kadus 3</td><td>Patran</td><td>Zona luas, TPS ganda</td></tr>
+            <tr><td>Kadus 3</td><td>Jenon</td><td>Sync malam</td></tr>
+            <tr><td>Kadus 3</td><td>Miren</td><td>Offline + validasi duplikat</td></tr>
+            <tr><td>Kadus 3</td><td>Jajar</td><td>Batas dengan Jarakan</td></tr>
+            <tr><td>Kadus 3</td><td>Oro-oro Ombo</td><td>Terjauh, ekstra Pantarlih + powerbank</td></tr>
+          </tbody></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- IMPORT -->
+    <section id="section-import" class="section hidden">
+      <h2>Import DPS Awal dari SiDes / Excel / CSV</h2>
+      <div class="grid grid-2 mt-3">
+        <div class="card" style="border:2px solid var(--primary)">
+          <h3>📤 Import Data Pemilih Awal (Excel & CSV)</h3>
+          <p class="text-sm text-muted mt-2" style="line-height:1.6">Support <b>.xlsx, .xls, .csv</b>. Bisa drag-drop. Deteksi otomatis NIK duplikat. Cocok untuk file dari SiDes.</p>
+          <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" class="input mt-3" style="min-height:56px">
+          <div id="importPreview" class="mt-3"></div>
+          <div class="flex mt-3">
+            <button id="btnDoImport" class="btn btn-primary btn-block" style="min-height:48px">⬆️ Import ke IndexedDB</button>
+            <button id="btnClearImport" class="btn btn-block">Bersihkan</button>
+          </div>
+          <div class="grid grid-2 mt-3">
+            <button class="btn btn-sm" onclick="downloadTemplateExcel()">📊 Template Excel</button>
+            <button class="btn btn-sm" onclick="downloadTemplateCsv()">📄 Template CSV</button>
+          </div>
+          <div class="notice notice-info mt-3" style="line-height:1.6">
+            <b>Cara Import CSV yang benar:</b><br>
+            1. Baris 1 harus header: NIK,NKK,Nama,Dusun,RT,RW,JK,Usia,Alamat<br>
+            2. Pisahkan dengan koma (,) , jangan titik koma<br>
+            3. NIK wajib 16 digit, jika kosong akan auto-generate tapi disarankan isi<br>
+            4. Dusun bisa tulisan bebas, sistem auto-match ke 10 dusun (Gambyok dll)
+          </div>
+        </div>
+        <div class="card">
+          <h3>Template Standar KPU Model A & Export</h3>
+          <div class="scroll-x"><table><thead><tr><th>Kolom</th><th>Wajib</th><th>Contoh</th></tr></thead>
+          <tbody>
+            <tr><td>NIK</td><td>Ya</td><td>3518110101900001</td></tr>
+            <tr><td>NKK</td><td>Ya</td><td>3518110101900001</td></tr>
+            <tr><td>Nama</td><td>Ya</td><td>Sutrisno</td></tr>
+            <tr><td>Dusun</td><td>Ya</td><td>Jarakan</td></tr>
+            <tr><td>RT/RW</td><td>Tidak</td><td>01/02</td></tr>
+            <tr><td>JK</td><td>Tidak</td><td>L/P</td></tr>
+            <tr><td>Alamat</td><td>Tidak</td><td>Jl Test</td></tr>
+          </tbody></table></div>
+          <div class="mt-3">
+            <h4>Export Data Awal</h4>
+            <div class="grid mt-2">
+              <button class="btn btn-primary btn-block" onclick="exportExcelFiltered(true)">📊 Export Excel (Semua)</button>
+              <button class="btn btn-block" onclick="exportCsvFiltered(true)">📄 Export CSV (Semua)</button>
+            </div>
+          </div>
+          <div class="notice notice-success mt-3" style="line-height:1.6">Setelah import, langsung bisa dicoklit offline di HP tanpa internet. Data tersimpan di browser HP (IndexedDB).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANTARLIH -->
+    <section id="section-pantarlih" class="section hidden">
+      <h2>Distribusi Tugas Pantarlih</h2>
+      <div class="card mt-3 scroll-x">
+        <table><thead><tr><th>Nama</th><th>Dusun Tugas</th><th>HP</th><th>Progres</th><th>Visual</th><th>Paket</th></tr></thead><tbody id="pantarlihTbody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- REKAP -->
+    <section id="section-rekap" class="section hidden">
+      <h2>Rekapitulasi Real-time</h2>
+      <div id="rekapKadus" class="mt-3"></div>
+      <div id="rekapTable" class="card mt-3 scroll-x"></div>
+    </section>
+
+    <!-- CETAK -->
+    <section id="section-cetak" class="section hidden">
+      <h2>Cetak Dokumen Pilkades (Form A-K)</h2>
+      <div class="grid grid-3 mt-3">
+        <div class="card">
+          <h3>Daftar Pemilih Tetap (Form A)</h3>
+          <p class="text-sm text-muted mt-2">Cetak per dusun</p>
+          <button class="btn btn-primary mt-3 btn-block" onclick="cetakDusun('dusun-jarakan')">🖨️ Cetak Jarakan</button>
+        </div>
+        <div class="card">
+          <h3>Daftar Hadir Pemilih per TPS</h3>
+          <select id="cetakTps" class="input mt-2"><option value="">Semua / Gabungan</option></select>
+          <button class="btn btn-primary mt-3 btn-block" onclick="cetakDaftarHadir()">🖨️ Cetak Daftar Hadir</button>
+        </div>
+        <div class="card">
+          <h3>Berita Acara Penetapan DPT</h3>
+          <p class="text-sm text-muted mt-2">Dokumen resmi final</p>
+          <button class="btn btn-primary mt-3 btn-block" onclick="cetakBeritaAcara()">📄 Cetak BA</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SYNC -->
+    <section id="section-sync" class="section hidden">
+      <h2>Sinkronisasi Google Sheets & Drive</h2>
+      <div class="grid grid-2 mt-3">
+        <div class="card">
+          <h3>Konfigurasi Google + Auto Backup Cloud (20k ready)</h3>
+          <label style="font-weight:600">Apps Script Web App URL</label><input id="gsUrl" class="input" placeholder="https://script.google.com/macros/s/.../exec">
+          <label class="mt-2" style="font-weight:600">Google Sheet ID</label><input id="gsSheetId" class="input" placeholder="1Bx...">
+          <label class="mt-2" style="font-weight:600">Drive Folder ID</label><input id="gsFolderId" class="input" placeholder="Opsional">
+          <label class="mt-3 flex" style="gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="gsAutoBackup" checked style="width:18px;height:18px"> Auto Backup Otomatis ke Cloud (setiap data baru)</label>
+          <p class="text-sm text-muted mt-2" style="line-height:1.6">Jika ON: setiap tambah/edit/hapus data baru otomatis backup ke Sheets (debounce 3.5 det) dalam batch 1000. Aman untuk 20.000 data, tidak freeze. Jika offline, masuk queue lalu auto-sync saat online.</p>
+          <div class="flex mt-3">
+            <button id="btnSaveGoogle" class="btn btn-primary">💾 Simpan Config</button>
+            <button id="btnTestGoogle" class="btn">🔌 Tes Koneksi</button>
+          </div>
+          <div id="gsStatus" class="mt-3"></div>
+          <div class="mt-3">
+            <h4>Uji Kapasitas 20k</h4>
+            <button id="btnGenerate20k" class="btn btn-block mt-2" style="border:2px dashed var(--border)">🧪 Generate Dummy 20.000 Data (Test Anti-Error)</button>
+            <p class="text-sm text-muted mt-2">Untuk test performa di HP/komputer. Data dummy disimpan di browser (IndexedDB) tetap PWA. Bisa dihapus via clear.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Aksi Sinkronisasi</h3>
+          <button id="btnSyncSheets" class="btn btn-primary btn-block" style="min-height:48px">🔄 Sync ke Google Sheets</button>
+          <button id="btnLoadSheets" class="btn btn-block mt-2">⬇️ Load dari Sheets</button>
+          <button id="btnBackupDrive" class="btn btn-block mt-2">☁️ Backup ke Drive</button>
+          <div class="notice notice-warn mt-3" style="line-height:1.6;font-size:13px">
+            Setup Apps Script: Buat Sheet → Extensions → Apps Script → paste Code.gs → Deploy Web App Anyone.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AUDIT -->
+    <section id="section-audit" class="section hidden">
+      <h2>Audit Trail & Keamanan</h2>
+      <div class="card mt-3 scroll-x"><table class="mt-3"><thead><tr><th>Waktu</th><th>Role</th><th>Aksi</th><th>Entitas</th><th>Data</th></tr></thead><tbody id="auditTbody"></tbody></table></div>
+    </section>
+
+    <!-- PUBLIC -->
+    <section id="section-public" class="section hidden">
+      <h2>Pengumuman Publik DPT (Tanpa NIK)</h2>
+      <p class="text-sm text-muted mt-2">Link publik: <code>?public=1</code> - aman UU PDP</p>
+      <div id="publicView" class="mt-3"></div>
+    </section>
+
+    <!-- PANDUAN -->
+    <section id="section-panduan" class="section hidden">
+      <h2>Panduan Font & Import/Export</h2>
+      <div class="grid grid-2 mt-3">
+        <div class="card">
+          <h3>🔤 Perbaikan Font (HP & Desktop)</h3>
+          <ul style="margin-left:18px;line-height:2;font-size:14px;margin-top:10px">
+            <li>Font utama: <b>Inter 400-800</b> (high legibility), heading <b>Plus Jakarta Sans</b></li>
+            <li>Base size: <b>16px desktop, 15.5px HP</b> (mencegah zoom iOS)</li>
+            <li>Line-height: 1.65 untuk body, 1.25 untuk heading</li>
+            <li>Tap target minimal <b>44px</b> (Apple HIG)</li>
+            <li>Input height 46-48px di HP, kontras AA</li>
+            <li>Tabel sticky header + scroll horizontal + card view di HP</li>
+            <li>Anti-aliasing & letter-spacing optimal -0.011em</li>
+          </ul>
+          <h3 class="mt-3">📥📤 Import/Export Excel & CSV</h3>
+          <ol style="margin-left:18px;line-height:1.9;font-size:14px;margin-top:10px">
+            <li>Panel baru di Data Pemilih: support <b>.xlsx, .xls, .csv</b></li>
+            <li>Preview sebelum import, deteksi kolom otomatis</li>
+            <li>Export dengan filter aktif atau semua data</li>
+            <li>Format CSV comma-separated, UTF-8</li>
+            <li>Template download tersedia</li>
+            <li>Semua tetap offline-first IndexedDB</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>Code.gs - Google Apps Script</h3>
+          <textarea id="codeGsArea" style="width:100%;height:260px;font-family:monospace;font-size:11px;padding:10px;border-radius:10px" readonly>/** Sidoharjo Coklit - Sheets backend */
+function doGet(e){ ... }
+function doPost(e){ ... }
+</textarea>
+          <button class="btn mt-2" onclick="navigator.clipboard.writeText(document.getElementById('codeGsAreaFull').value); alert('Copy!')">📋 Copy Code</button>
+          <textarea id="codeGsAreaFull" style="display:none"></textarea>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Modal -->
+<div id="coklitModal" class="modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><b id="modalPemilihNama" style="font-size:17px">Nama</b><br><small id="modalPemilihNik" class="text-muted"></small></div>
+      <button class="btn" onclick="closeCoklitModal()" style="min-width:44px;min-height:44px">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="notice notice-info" style="font-size:14px">Verifikasi KK, catat perubahan, foto bukti, TTD digital.</div>
+      <label class="mt-3" style="font-weight:600">Status Coklit</label>
+      <select id="coklitStatus" class="input mt-2">
+        <option>OK</option><option>Belum Coklit</option><option>Meninggal</option><option>Pindah Keluar</option><option>Pindah Masuk</option><option>Pemilih Baru</option><option>TMS</option><option>Ganda</option><option>Disabilitas</option>
+      </select>
+      <label class="mt-3" style="font-weight:600">Catatan / Alasan</label>
+      <textarea id="coklitCatatan" class="input mt-2" rows="3" placeholder="Contoh: Pindah ke Surabaya..."></textarea>
+      <label class="mt-3"><input type="checkbox" id="coklitDisabilitas"> Penyandang Disabilitas</label>
+      <label class="mt-3" style="font-weight:600">Pantarlih Pelaksana</label>
+      <select id="coklitPantarlih" class="input mt-2"></select>
+      <label class="mt-3" style="font-weight:600">Foto Bukti Rumah / KK</label>
+      <input type="file" id="coklitFoto" accept="image/*" capture="environment" class="input mt-2">
+      <img id="existingFoto" class="photo-preview">
+      <label class="mt-3" style="font-weight:600">Tanda Tangan Digital</label>
+      <canvas id="sigCanvas" class="canvas-sig mt-2" width="600" height="180"></canvas>
+      <div class="flex mt-2"><button id="btnClearSig" class="btn btn-sm">🧹 Hapus TTD</button><small class="text-muted">Coret di atas</small></div>
+      <button class="btn btn-primary btn-block mt-4" style="min-height:52px;font-size:16px" onclick="saveCoklit()">💾 Simpan Hasil Coklit</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<script src="./app.js"></script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=> navigator.serviceWorker.register('./sw.js').catch(e=>console.warn(e)));
+}
+</script>
+</body>
+</html>
